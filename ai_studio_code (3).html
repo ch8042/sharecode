@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>遊戲作品交流展示中心 - 詳細版</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --bg: #f8f9fa;
+            --text: #2b2d42;
+        }
+
+        body {
+            font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px; /* 增加寬度以容納更多欄位 */
+            margin: 0 auto;
+        }
+
+        h1 { text-align: center; color: var(--primary); }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .full-width { grid-column: span 2; }
+
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        button.btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        button.btn-primary:hover { background: var(--secondary); }
+
+        /* 表格區塊優化 */
+        .table-container {
+            overflow-x: auto; /* 支援手機橫向捲動 */
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px; /* 確保內容不縮擠 */
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+
+        th { background: #f1f3f5; color: #495057; white-space: nowrap; }
+
+        /* 文字截斷處理 */
+        .text-cell {
+            max-width: 200px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #666;
+            cursor: help;
+        }
+
+        .btn-view { background: #2ecc71; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; white-space: nowrap;}
+        .btn-delete { background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; white-space: nowrap;}
+
+        /* 展示燈箱 (Modal) */
+        #modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            width: 95%;
+            height: 90%;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-btn { font-size: 30px; cursor: pointer; border: none; background: none; }
+
+        .modal-body { display: flex; flex: 1; overflow: hidden; }
+
+        .side-info {
+            width: 320px;
+            padding: 20px;
+            background: #fdfdfd;
+            border-right: 1px solid #eee;
+            overflow-y: auto;
+        }
+
+        .game-area { flex: 1; background: #333; }
+
+        iframe { width: 100%; height: 100%; border: none; background: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 遊戲作品交流中心</h1>
+
+    <!-- 上傳表單 -->
+    <div class="card">
+        <h3>新增作品</h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>創作者姓名</label>
+                <input type="text" id="author" placeholder="你的名字">
+            </div>
+            <div class="form-group">
+                <label>遊戲名稱</label>
+                <input type="text" id="gameTitle" placeholder="遊戲標題">
+            </div>
+            <div class="form-group">
+                <label>遊戲玩法</label>
+                <textarea id="guide" placeholder="例如：WASD移動，空白鍵跳躍..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>製作心得</label>
+                <textarea id="feeling" placeholder="開發過程中最困難的地方是..."></textarea>
+            </div>
+            <div class="form-group full-width">
+                <label>上傳 HTML 遊戲檔案</label>
+                <input type="file" id="htmlFile" accept=".html">
+            </div>
+            <div class="full-width">
+                <button class="btn-primary" onclick="uploadGame()">確認發佈作品</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 作品列表 -->
+    <h3>已上傳的作品列表</h3>
+    <div class="table-container">
+        <table id="gameList">
+            <thead>
+                <tr>
+                    <th>遊戲名稱</th>
+                    <th>創作者</th>
+                    <th>遊戲玩法</th>
+                    <th>製作心得</th>
+                    <th>上傳日期</th>
+                    <th>動作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- 內容由 JS 動態生成 -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 展示燈箱 -->
+<div id="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">遊戲標題</h2>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="side-info">
+                <h4>👨‍💻 創作者</h4>
+                <p id="modalAuthor"></p>
+                <h4>🎮 遊戲玩法</h4>
+                <p id="modalGuide" style="white-space: pre-wrap; line-height: 1.6;"></p>
+                <h4>📝 製作心得</h4>
+                <p id="modalFeeling" style="white-space: pre-wrap; line-height: 1.6;"></p>
+            </div>
+            <div class="game-area">
+                <iframe id="gameFrame"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let games = JSON.parse(localStorage.getItem('myGames')) || [];
+
+    window.onload = renderList;
+
+    function uploadGame() {
+        const author = document.getElementById('author').value;
+        const title = document.getElementById('gameTitle').value;
+        const guide = document.getElementById('guide').value;
+        const feeling = document.getElementById('feeling').value;
+        const fileInput = document.getElementById('htmlFile');
+        const file = fileInput.files[0];
+
+        if (!author || !title || !file) {
+            alert("請填寫姓名、標題並選擇 HTML 檔案！");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const newGame = {
+                id: Date.now(),
+                author: author,
+                title: title,
+                guide: guide || "未提供說明",
+                feeling: feeling || "未提供心得",
+                content: e.target.result,
+                date: new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            };
+
+            games.push(newGame);
+            saveAndRender();
+            clearForm();
+        };
+        reader.readAsText(file);
+    }
+
+    function saveAndRender() {
+        try {
+            localStorage.setItem('myGames', JSON.stringify(games));
+            renderList();
+        } catch (e) {
+            alert("儲存空間不足，請刪除一些作品後再試！");
+        }
+    }
+
+    function renderList() {
+        const tbody = document.querySelector("#gameList tbody");
+        tbody.innerHTML = "";
+
+        if (games.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#999;">目前尚無作品上傳</td></tr>`;
+            return;
+        }
+
+        games.forEach(game => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td style="font-weight:bold; color:var(--primary);">${game.title}</td>
+                <td>${game.author}</td>
+                <td><div class="text-cell" title="${game.guide}">${game.guide}</div></td>
+                <td><div class="text-cell" title="${game.feeling}">${game.feeling}</div></td>
+                <td style="font-size: 0.85rem; color: #888;">${game.date}</td>
+                <td>
+                    <button class="btn-view" onclick="viewGame(${game.id})">開啟</button>
+                    <button class="btn-delete" onclick="deleteGame(${game.id})">刪除</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function viewGame(id) {
+        const game = games.find(g => g.id === id);
+        if (!game) return;
+
+        document.getElementById('modalTitle').innerText = game.title;
+        document.getElementById('modalAuthor').innerText = game.author;
+        document.getElementById('modalGuide').innerText = game.guide;
+        document.getElementById('modalFeeling').innerText = game.feeling;
+
+        // 轉化 HTML 內容為可執行的 Blob URL
+        const blob = new Blob([game.content], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        document.getElementById('gameFrame').src = url;
+
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+        document.getElementById('gameFrame').src = ""; 
+    }
+
+    function deleteGame(id) {
+        if (confirm("確定要移除這個遊戲作品嗎？")) {
+            games = games.filter(g => g.id !== id);
+            saveAndRender();
+        }
+    }
+
+    function clearForm() {
+        document.getElementById('author').value = "";
+        document.getElementById('gameTitle').value = "";
+        document.getElementById('guide').value = "";
+        document.getElementById('feeling').value = "";
+        document.getElementById('htmlFile').value = "";
+    }
+</script>
+
+</body>
+</html>
